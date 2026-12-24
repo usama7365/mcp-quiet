@@ -1,0 +1,93 @@
+# mcp-quiet
+
+[![CI](https://github.com/usama7365/mcp-quiet/actions/workflows/ci.yml/badge.svg)](https://github.com/usama7365/mcp-quiet/actions/workflows/ci.yml)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+[![MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
+**One stray `print` or `console.log`, and your MCP server will not connect:**
+
+```
+Unexpected token 'A', "Azure DevO"... is not valid JSON
+```
+
+mcp-quiet wraps any stdio MCP server. JSON-RPC messages go to the client, and everything else goes
+to stderr, where logs belong. It also works for servers you did not write and cannot patch.
+
+```diff
+ {
+   "mcpServers": {
+     "example": {
+-      "command": "npx",
+-      "args": ["-y", "some-mcp-server"]
++      "command": "mcp-quiet",
++      "args": ["--", "npx", "-y", "some-mcp-server"]
+     }
+   }
+ }
+```
+
+## The problem
+
+The [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#stdio)
+says a stdio server must not write anything to stdout that is not a valid MCP message. A version
+banner, a debug line or a chatty library breaks that, and the client shows a JSON error that does
+not mention the cause.
+
+It keeps happening: [microsoft/azure-devops-mcp#147](https://github.com/microsoft/azure-devops-mcp/issues/147),
+[CarbonoDev/tailwindcss-mcp-server#2](https://github.com/CarbonoDev/tailwindcss-mcp-server/issues/2), [Azure/data-api-builder#3427](https://github.com/Azure/data-api-builder/issues/3427) and
+[pathintegral-institute/mcpm.sh#264](https://github.com/pathintegral-institute/mcpm.sh/issues/264).
+
+## Install
+
+```sh
+pipx install git+https://github.com/usama7365/mcp-quiet
+```
+
+or run it once without installing:
+
+```sh
+uvx --from git+https://github.com/usama7365/mcp-quiet mcp-quiet -- npx -y some-mcp-server
+```
+
+It needs Python 3.9 or newer and has no dependencies.
+
+If your client cannot find `mcp-quiet`, use its full path (`which mcp-quiet`, or
+`where.exe mcp-quiet` on Windows).
+
+## What it does
+
+- **Filters stdout.** Valid JSON-RPC lines pass through byte for byte. Everything else is written to
+  stderr, so your client's log still shows it.
+- **Rescues shared lines.** `Loading... {"jsonrpc":"2.0",...}`, colour codes and a leading BOM are
+  separated from the message instead of losing it.
+- **Starts `npx` and `uvx` on Windows.** It finds the real `npx.cmd`, avoiding `spawn npx ENOENT`.
+- **Cleans up.** When the client disconnects, the server gets a few seconds to exit, then it and its
+  child processes are stopped, so no orphaned `node` processes stay behind.
+
+| Option | Meaning |
+| --- | --- |
+| `--prefix TEXT` | put `TEXT` before each redirected line |
+| `--quiet` | discard the noise instead of logging it |
+| `--grace SECONDS` | how long the server may take to exit (default 5) |
+
+It exits with the server's own exit code, or `127` if the server could not be started.
+
+## Limits
+
+- MCP sends one message per line. JSON pretty-printed over several lines is not reassembled.
+- It is a workaround. If the server is yours, log to stderr instead. To catch the problem in CI, use
+  [mcp-stdio-guard](https://github.com/1Utkarsh1/mcp-stdio-guard), which tests a server and reports
+  what is wrong. mcp-quiet keeps a noisy server usable at run time.
+
+## Development
+
+```sh
+python -m unittest discover -s tests
+```
+
+Bug reports with a small reproducing file are very welcome.
+
+## License
+
+[MIT](LICENSE)

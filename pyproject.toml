@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-quiet"
+description = "Stop stray stdout output from breaking stdio MCP servers. Wrap any server: only JSON-RPC reaches the client, everything else goes to stderr."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Usama Aamir" }]
+keywords = ["mcp", "model-context-protocol", "mcp-server", "json-rpc", "claude", "cursor", "ai-agents", "stdio", "developer-tools", "cli"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/usama7365/mcp-quiet"
+Issues = "https://github.com/usama7365/mcp-quiet/issues"
+
+[project.scripts]
+mcp-quiet = "mcp_quiet:cli"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["mcp_quiet"]
+
+[tool.setuptools.dynamic]
+version = { attr = "mcp_quiet.__version__" }
