@@ -1,6 +1,6 @@
 {
   "name": "mcp-quiet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Stop stray stdout output from breaking stdio MCP servers. Wrap any server: only JSON-RPC reaches the client, everything else goes to stderr.",
   "keywords": [
     "mcp",
