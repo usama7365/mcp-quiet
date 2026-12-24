@@ -1,0 +1,39 @@
+{
+  "name": "mcp-quiet",
+  "version": "0.1.0",
+  "description": "Stop stray stdout output from breaking stdio MCP servers. Wrap any server: only JSON-RPC reaches the client, everything else goes to stderr.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "json-rpc",
+    "claude",
+    "cursor",
+    "ai-agents",
+    "stdio",
+    "developer-tools",
+    "cli"
+  ],
+  "homepage": "https://github.com/usama7365/mcp-quiet#readme",
+  "bugs": "https://github.com/usama7365/mcp-quiet/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usama7365/mcp-quiet.git"
+  },
+  "license": "MIT",
+  "author": "Usama Aamir",
+  "type": "module",
+  "bin": {
+    "mcp-quiet": "bin/mcp-quiet.js"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "scripts": {
+    "test": "node --test test/mcp-quiet.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

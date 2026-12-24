@@ -1,7 +1,7 @@
 # mcp-quiet
 
 [![CI](https://github.com/usama7365/mcp-quiet/actions/workflows/ci.yml/badge.svg)](https://github.com/usama7365/mcp-quiet/actions/workflows/ci.yml)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+[![npm](https://img.shields.io/npm/v/mcp-quiet)](https://www.npmjs.com/package/mcp-quiet)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![MIT](https://img.shields.io/badge/license-MIT-lightgrey)](https://github.com/usama7365/mcp-quiet/blob/main/LICENSE)
 
@@ -20,8 +20,8 @@ to stderr, where logs belong. It also works for servers you did not write and ca
      "example": {
 -      "command": "npx",
 -      "args": ["-y", "some-mcp-server"]
-+      "command": "mcp-quiet",
-+      "args": ["--", "npx", "-y", "some-mcp-server"]
++      "command": "npx",
++      "args": ["-y", "mcp-quiet", "--", "npx", "-y", "some-mcp-server"]
      }
    }
  }
@@ -40,20 +40,19 @@ It keeps happening: [microsoft/azure-devops-mcp#147](https://github.com/microsof
 
 ## Install
 
-```sh
-pipx install mcp-quiet
+Nothing to install: put `npx -y mcp-quiet --` in front of the server's own command, as above.
+
+On Windows, some clients cannot start `npx` directly. Use `cmd` there:
+
+```json
+{
+  "command": "cmd",
+  "args": ["/c", "npx", "-y", "mcp-quiet", "--", "npx", "-y", "some-mcp-server"]
+}
 ```
 
-or run it once without installing:
-
-```sh
-uvx mcp-quiet -- npx -y some-mcp-server
-```
-
-It needs Python 3.9 or newer and has no dependencies.
-
-If your client cannot find `mcp-quiet`, use its full path (`which mcp-quiet`, or
-`where.exe mcp-quiet` on Windows).
+It needs Node.js 20 or newer and has no dependencies. The server it wraps can be written in any
+language.
 
 ## What it does
 
@@ -61,7 +60,8 @@ If your client cannot find `mcp-quiet`, use its full path (`which mcp-quiet`, or
   stderr, so your client's log still shows it.
 - **Rescues shared lines.** `Loading... {"jsonrpc":"2.0",...}`, colour codes and a leading BOM are
   separated from the message instead of losing it.
-- **Starts `npx` and `uvx` on Windows.** It finds the real `npx.cmd`, avoiding `spawn npx ENOENT`.
+- **Starts batch files on Windows.** Wrapped commands such as `npx` and `uvx` are resolved to the
+  real `npx.cmd`, with their arguments quoted safely.
 - **Cleans up.** When the client disconnects, the server gets a few seconds to exit, then it and its
   child processes are stopped, so no orphaned `node` processes stay behind.
 
@@ -83,7 +83,7 @@ It exits with the server's own exit code, or `127` if the server could not be st
 ## Development
 
 ```sh
-python -m unittest discover -s tests
+npm test
 ```
 
 Bug reports with a small reproducing file are very welcome.
