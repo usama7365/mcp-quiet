@@ -41,13 +41,13 @@ It keeps happening: [microsoft/azure-devops-mcp#147](https://github.com/microsof
 ## Install
 
 ```sh
-pipx install git+https://github.com/usama7365/mcp-quiet
+pipx install mcp-quiet
 ```
 
 or run it once without installing:
 
 ```sh
-uvx --from git+https://github.com/usama7365/mcp-quiet mcp-quiet -- npx -y some-mcp-server
+uvx mcp-quiet -- npx -y some-mcp-server
 ```
 
 It needs Python 3.9 or newer and has no dependencies.
