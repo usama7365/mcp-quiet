@@ -27,6 +27,8 @@ to stderr, where logs belong. It also works for servers you did not write and ca
  }
 ```
 
+![Terminal: a server mixes log lines with JSON-RPC on stdout; run through mcp-quiet, only the JSON-RPC message is left and the logs are in stderr](https://raw.githubusercontent.com/usama7365/mcp-quiet/main/docs/demo.gif)
+
 ## The problem
 
 The [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#stdio)
