@@ -64,8 +64,8 @@ language.
   separated from the message instead of losing it.
 - **Shows a server that waits.** A prompt such as `Enter API key: ` has no newline, so it is not a
   complete line yet. After 3 seconds of silence, stderr says
-  `mcp-quiet: no newline yet after "Enter API key: "`. This is only a notice: a slow message is never
-  cut or dropped, and its content is not shown.
+  `mcp-quiet: no newline yet after "Enter API key: "`, once for each line. This is only a notice: a
+  slow message is never cut or dropped.
 - **Starts batch files on Windows.** Wrapped commands such as `npx` and `uvx` are resolved to the
   real `npx.cmd`, with their arguments quoted safely.
 - **Cleans up.** When the client disconnects, the server gets a few seconds to exit, then it and its
@@ -78,6 +78,16 @@ language.
 | `--grace SECONDS` | how long the server may take to exit (default 5) |
 
 It exits with the server's own exit code, or `127` if the server could not be started.
+
+### What ends up in the log
+
+- **Messages:** no. While a line is unfinished and contains a `{`, it may be a message, so the notice
+  gives only its size: `no newline yet after 20 bytes that may be a message`. The exception is a
+  message that the server never finishes: when the server ends, that piece is logged as text.
+- **Everything else the server prints to stdout:** yes, as text. The notice shows the first 200
+  characters of an unfinished line, and the full line follows when it ends. If a server prints secrets
+  to stdout, use `--quiet`, which drops both.
+- **The server's own stderr:** always, unchanged, also with `--quiet`.
 
 ## Limits
 
