@@ -84,6 +84,32 @@ test('--quiet and --prefix', async () => {
   assert.match((await tagged.closed).err, /^\[srv\] Server v1\.2\.3/m);
 });
 
+test('a line that never ends is shown while the server waits', async () => {
+  const script = (code) => [process.execPath, '-e', code];
+  const prompt = "process.stdout.write('Enter key: '); process.stdin.resume()";
+  const slow = `process.stdout.write('Loading... {"result":{"secret":1},');
+    setTimeout(() => console.log('"jsonrpc":"2.0","id":1}'), 5000)`;
+  const waiting = start([], [], script(prompt));
+  const silent = start([], ['--quiet'], script(prompt));
+  const late = start([], [], script(slow));
+  while (!waiting.output.err.includes('\n')) await once(waiting.child.stderr, 'data');
+  assert.match(waiting.output.err, /^mcp-quiet: no newline yet after "Enter key: "\n$/);
+  // Once for each line, and only a notice: the line itself still arrives when it ends.
+  await sleep(4000);
+  waiting.child.stdin.end();
+  silent.child.stdin.end();
+  const { out, err } = await waiting.closed;
+  assert.equal(out, '');
+  assert.equal(err.match(/no newline yet/g).length, 1);
+  assert.match(err, /^Enter key: ?$/m);
+  assert.equal((await silent.closed).err, '');
+  // A slow message is not noise, and its content stays out of the log.
+  const { out: reply, err: log } = await late.closed;
+  assert.equal(reply, '{"result":{"secret":1},"jsonrpc":"2.0","id":1}\n');
+  assert.match(log, /no newline yet after \d+ bytes that may be a message\n/);
+  assert.doesNotMatch(log, /secret/);
+});
+
 test('replies are not held back', async () => {
   const { child, output, closed } = start();
   child.stdin.write(request(1));

@@ -62,6 +62,10 @@ language.
   stderr, so your client's log still shows it.
 - **Rescues shared lines.** `Loading... {"jsonrpc":"2.0",...}`, colour codes and a leading BOM are
   separated from the message instead of losing it.
+- **Shows a server that waits.** A prompt such as `Enter API key: ` has no newline, so it is not a
+  complete line yet. After 3 seconds of silence, stderr says
+  `mcp-quiet: no newline yet after "Enter API key: "`. This is only a notice: a slow message is never
+  cut or dropped, and its content is not shown.
 - **Starts batch files on Windows.** Wrapped commands such as `npx` and `uvx` are resolved to the
   real `npx.cmd`, with their arguments quoted safely.
 - **Cleans up.** When the client disconnects, the server gets a few seconds to exit, then it and its
