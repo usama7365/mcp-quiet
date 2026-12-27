@@ -41,3 +41,25 @@ jobs:
           node-version: 22
       - name: Talk to an official MCP server through npx
         run: node test/real-server.js
+  shared-fixtures:
+    # Servers that mcpdoctor is tested against: https://github.com/usama7365/mcp-quiet/issues/1
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kamalmosadegh/mcpdoctor
+          ref: c86b8fec80f47672c921548db83f1c4d2a6dd84c
+          path: mcpdoctor
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: node test/shared-fixtures.js mcpdoctor/tests/fixtures/servers
