@@ -111,6 +111,25 @@ test('a line that never ends is shown while the server waits', async () => {
   assert.doesNotMatch(log, /secret/);
 });
 
+/** One fake secret for each format and name that is recognised, so that losing one fails a test. */
+const FAKE = 'hunter2'.repeat(6);
+const FORMATS = ['sk-', 'sk_live_', 'sk_test_', 'ghp_', 'gho_', 'ghs_', 'ghu_', 'ghr_', 'github_pat_', 'glpat-',
+  'npm_', 'xoxb-', 'AIza', 'Bearer '].map((start) => start + FAKE)
+  .concat(['AKIA', 'ASIA'].map((start) => start + 'HUNTER2'.repeat(3).slice(0, 16)), `eyJ${FAKE}.eyJ${FAKE}.${FAKE}`);
+const NAMES = ['apiKey', 'api key', 'accessKey', 'secretKey', 'privateKey', 'signingKey', 'encryptionKey', 'authKey',
+  'OPENAI_KEY', 'x-key', 'token', 'secret', 'password', 'passwd', 'passphrase', 'pwd', 'credential', 'credentials',
+  'Authorization', 'Cookie'];
+const SHAPES = [...FORMATS, ...NAMES.flatMap((name) => [`${name}=hunter2`, `${name}: hunter2`, `{"${name}":"hunter2"}`]),
+  '--api-key hunter2', '--token hunter2', '--client-secret hunter2', '--password hunter2', 'redis://me:hunter2@db'];
+
+test('every kind of secret is hidden', () => {
+  for (const text of SHAPES) {
+    const safe = redact(`before ${text}`);
+    assert.doesNotMatch(safe, /hunter2/i, text);
+    assert.match(safe, /^before .*\[redacted\]/);
+  }
+});
+
 test('secrets are hidden', () => {
   const hidden = {
     'config: API_KEY=hunter2 region=eu': 'config: API_KEY=[redacted] region=eu',
@@ -146,6 +165,8 @@ test('secrets stay out of the log, not out of messages', async () => {
   const reply = '{"jsonrpc":"2.0","id":1,"result":{"token":"hunter2"}}';
   const { child, closed } = start([], [], [process.execPath, '-e', `console.log('API_KEY=hunter2');
     console.log('${reply}');
+    for (const text of ${JSON.stringify(SHAPES)}) console.log(text);
+    console.log('Enter API key: ');
     process.stdout.write(Buffer.from([0xff, 0x0a]));
     process.stdout.write('password: hunter2');
     setTimeout(() => {}, 4500)`]);
@@ -153,8 +174,9 @@ test('secrets stay out of the log, not out of messages', async () => {
   child.stderr.setEncoding('latin1').on('data', (text) => bytes.push(text));
   const { out, err } = await closed;
   assert.equal(out, `${reply}\n`);
-  assert.doesNotMatch(err, /hunter2/);
-  assert.match(bytes.join(''), /^API_KEY=\[redacted\]\n\xff\n/);
+  assert.doesNotMatch(err, /hunter2/i);
+  assert.match(err, /^Enter API key: $/m);
+  assert.match(bytes.join(''), /^API_KEY=\[redacted\]\n[^]*\n\xff\n/);
   assert.match(err, /no newline yet after "password: \[redacted\]"\npassword: \[redacted\]\n/);
 });
 
