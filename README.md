@@ -66,6 +66,8 @@ language.
   complete line yet. After 3 seconds of silence, stderr says
   `mcp-quiet: no newline yet after "Enter API key: "`, once for each line. This is only a notice: a
   slow message is never cut or dropped.
+- **Hides secrets in those lines.** `API_KEY=abc123` is logged as `API_KEY=[redacted]`. See
+  [what ends up in the log](#what-ends-up-in-the-log).
 - **Starts batch files on Windows.** Wrapped commands such as `npx` and `uvx` are resolved to the
   real `npx.cmd`, with their arguments quoted safely.
 - **Cleans up.** When the client disconnects, the server gets a few seconds to exit, then it and its
@@ -85,9 +87,13 @@ It exits with the server's own exit code, or `127` if the server could not be st
   gives only its size: `no newline yet after 20 bytes that may be a message`. The exception is a
   message that the server never finishes: when the server ends, that piece is logged as text.
 - **Everything else the server prints to stdout:** yes, as text. The notice shows the first 200
-  characters of an unfinished line, and the full line follows when it ends. If a server prints secrets
-  to stdout, use `--quiet`, which drops both.
-- **The server's own stderr:** always, unchanged, also with `--quiet`.
+  characters of an unfinished line, and the full line follows when it ends. `--quiet` drops both.
+- **Secrets in those lines:** hidden when they can be recognised: a value after a name such as
+  `api_key`, `token`, `password` or `Authorization`, a password in a URL, and the usual formats of
+  OpenAI, Anthropic, Stripe, GitHub, GitLab, npm, Slack, AWS and Google keys, and JSON Web Tokens.
+  Anything else gets through, such as `connected as admin / hunter2` or a private key over several
+  lines. If a server prints secrets to stdout, `--quiet` is the safe choice.
+- **The server's own stderr:** always, unchanged, also with `--quiet`. Secrets in it are not hidden.
 
 ## Limits
 

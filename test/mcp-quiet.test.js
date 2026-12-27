@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { classify } from '../lib/classify.js';
+import { redact } from '../lib/redact.js';
 
 const file = (path) => fileURLToPath(new URL(path, import.meta.url));
 const BIN = file('../bin/mcp-quiet.js');
@@ -108,6 +109,53 @@ test('a line that never ends is shown while the server waits', async () => {
   assert.equal(reply, '{"result":{"secret":1},"jsonrpc":"2.0","id":1}\n');
   assert.match(log, /no newline yet after \d+ bytes that may be a message\n/);
   assert.doesNotMatch(log, /secret/);
+});
+
+test('secrets are hidden', () => {
+  const hidden = {
+    'config: API_KEY=hunter2 region=eu': 'config: API_KEY=[redacted] region=eu',
+    '{"level":"info","password":"hunter2 \\"x","port":1}': '{"level":"info","password":"[redacted]","port":1}',
+    '{"msg":"{\\"token\\":\\"hunter2\\",\\"a\\":1}"}': '{"msg":"{\\"token\\":\\"[redacted]\\",\\"a\\":1}"}',
+    "{ clientSecret: 'hunter2 x', port: 1 }": "{ clientSecret: '[redacted]', port: 1 }",
+    '\x1b[33mtoken\x1b[0m: \x1b[32m\'hunter2 x\'\x1b[39m': "\x1b[33mtoken\x1b[0m: \x1b[32m'[redacted]'\x1b[39m",
+    '{"jsonrpc":"2.0","result":{"token":"hunter2': '{"jsonrpc":"2.0","result":{"token":"[redacted]"',
+    "credentials: { user: 'me', value: 'hunter2' }": 'credentials: [redacted]',
+    'Enter API key: hunter2': 'Enter API key: [redacted]',
+    'curl -H "Authorization: Digest a, hunter2" host': 'curl -H "Authorization: [redacted]" host',
+    'Set-Cookie: a=1; b=hunter2': 'Set-Cookie: [redacted]',
+    'run --db-password hunter2 --port 1': 'run --db-password [redacted] --port 1',
+    'postgres://me:hunter2@db/x': 'postgres://me:[redacted]@db/x',
+    [`using sk-ant-${'hunter2'.repeat(4)}, ok`]: 'using [redacted], ok',
+    [`got Bearer ${'hunter2'.repeat(2)}`]: 'got Bearer [redacted]',
+  };
+  for (const [text, expected] of Object.entries(hidden)) assert.equal(redact(text), expected);
+  // What helps to find the problem stays.
+  for (const text of ['Enter API key: ', 'Password:', 'API key: not set', 'token: undefined', '{"token":null}',
+    '{"token":"","a":1}', "SyntaxError: Unexpected token 'A'", 'Unexpected token: }', 'max_tokens=100',
+    'PWD=/home/me', 'monkey: 1', 'http://localhost:3000/a@b', 'task-management-for-everyone', 'سلام']) {
+    assert.equal(redact(text), text);
+  }
+  // Long lines may not hold up the server.
+  const began = Date.now();
+  for (const part of ['a', 'token', 'eyJ', '\\', '"', '--key ', '://', 'token: "\\', ' ', '\x1b[0m', 'sk-', '_key='])
+    redact(part.repeat(300_000 / part.length));
+  assert.ok(Date.now() - began < 5000, `${Date.now() - began} ms`);
+});
+
+test('secrets stay out of the log, not out of messages', async () => {
+  const reply = '{"jsonrpc":"2.0","id":1,"result":{"token":"hunter2"}}';
+  const { child, closed } = start([], [], [process.execPath, '-e', `console.log('API_KEY=hunter2');
+    console.log('${reply}');
+    process.stdout.write(Buffer.from([0xff, 0x0a]));
+    process.stdout.write('password: hunter2');
+    setTimeout(() => {}, 4500)`]);
+  const bytes = [];
+  child.stderr.setEncoding('latin1').on('data', (text) => bytes.push(text));
+  const { out, err } = await closed;
+  assert.equal(out, `${reply}\n`);
+  assert.doesNotMatch(err, /hunter2/);
+  assert.match(bytes.join(''), /^API_KEY=\[redacted\]\n\xff\n/);
+  assert.match(err, /no newline yet after "password: \[redacted\]"\npassword: \[redacted\]\n/);
 });
 
 test('replies are not held back', async () => {
