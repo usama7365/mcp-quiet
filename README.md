@@ -102,6 +102,12 @@ It exits with the server's own exit code, or `127` if the server could not be st
   [mcp-stdio-guard](https://github.com/1Utkarsh1/mcp-stdio-guard), which tests a server and reports
   what is wrong. mcp-quiet keeps a noisy server usable at run time.
 
+## Not sure that stdout is the problem?
+
+[mcpdoctor](https://github.com/kamalmosadegh/mcpdoctor) by Kamal Mosadegh reads your client's config,
+starts each server and says which step fails: a broken config, a command that is not found, a crash,
+or text on stdout. If it reports `STDOUT_POLLUTION`, mcp-quiet is the fix for a server you cannot change.
+
 ## Development
 
 ```sh
