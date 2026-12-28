@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const BIN = fileURLToPath(new URL('../bin/mcp-quiet.js', import.meta.url));
 const folder = process.argv[2];
 const files = readdirSync(folder).filter((name) => name.endsWith('.py')).sort();
-assert.ok(files.length >= 19, `only ${files.length} fixtures in ${folder}`);
+assert.ok(files.length >= 21, `only ${files.length} fixtures in ${folder}`);
 
 const send = (message) => JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n';
 const SESSION = send({ id: 1, method: 'initialize', params: {} }) +

@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: kamalmosadegh/mcpdoctor
-          ref: c86b8fec80f47672c921548db83f1c4d2a6dd84c
+          ref: 689e6ac88193031a1af4c6785bf9feeea7fe42aa
           path: mcpdoctor
           persist-credentials: false
       - uses: actions/setup-node@v4
